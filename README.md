@@ -4,7 +4,7 @@ Private commission pricing for two authorized team members, using a shared passw
 
 ## Initial setup
 
-Use Node 24 (`nvm use`) and npm.
+Use Node 22.12 or later within Node 22 (`nvm use`) and npm.
 
 ```sh
 npm ci
@@ -21,12 +21,55 @@ Netlify Dev reads `.env`, starts Vite behind its local edge/functions proxy, and
 1. In the existing **ML-Pricing-Studio** Netlify project's Environment Variables UI, securely enter `STUDIO_PASSWORD_HASH` and `STUDIO_SESSION_SECRET` from the local `.env` file. Enter the values **without the enclosing shell quotes**. When scopes are selectable, include **Functions** (also used by Edge Functions); Build scope is unnecessary. Never prefix them with `VITE_`, put them in `netlify.toml`, or commit them.
 2. Configure both variables for each context you permit to serve the app: production, deploy previews and branch deploys. Missing or malformed settings fail closed with 503 for protected resources. Use separate credentials for previews if other people can deploy them.
 3. Remove the obsolete `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` variables from Netlify. No external Supabase change is needed.
-4. Connect/push this repository and deploy with `npm run build`, publish directory `dist`. `netlify.toml` pins Node 24, configures Functions, login routing, SPA routing and security headers. The catch-all Edge Function is declared by its `config.path = '/*'` export and must appear in the deployed edge manifest. Do not deploy `dist` to a static-only host or omit the functions.
+4. Connect/push this repository and deploy with `npm run build`, publish directory `dist`. `netlify.toml` pins Node 22, configures Functions, login routing, SPA routing and security headers. The catch-all Edge Function is declared by its `config.path = '/*'` export and must appear in the deployed edge manifest. Do not deploy `dist` to a static-only host or omit the functions.
 5. Inspect deploy post-processing logs for the **login function's rate-limit rule**: five requests per 180 seconds, aggregated by IP and domain. Netlify can silently omit an invalid rule without failing deployment; do not use the app in production until the rule is confirmed and tested.
 6. Test the checklist below on the production URL **and** branch, preview and immutable deploy URLs. Custom domain aliases run the same gate. Cookies are host-only, so each hostname needs its own sign-in.
 7. Remove/disable historical deployments containing the previous unprotected build, stale password hashes or old session secrets. A new deploy cannot retroactively secure older immutable deploy URLs. Disable public source repository access if proprietary source must also be private.
 
 [Netlify environment scope and redeployment requirements](https://docs.netlify.com/build/edge-functions/environment-variables/). Changes to edge environment variables take effect on a new deploy.
+
+## Netlify build settings and missing package.json troubleshooting
+
+This is a React/Vite/TypeScript application in the repository root, not a subdirectory or a static-only application. Configure the existing Netlify project as follows:
+
+| Setting | Value |
+| --- | --- |
+| Connected repository | `kellyisasinger17/ML-Profit-Calculator` |
+| Production branch | `main` |
+| Base directory | Repository root (leave UI field blank; configuration uses `.`) |
+| Package directory | Leave blank |
+| Build command | `npm run build` |
+| Publish directory | `dist` |
+| Functions directory | `netlify/functions` |
+| Node version | `22` (22.12+; `.nvmrc` and `netlify.toml` agree) |
+
+The application entry point is `index.html` → `src/main.tsx` → `src/App.tsx`. The repository layout is:
+
+```text
+./
+├── package.json
+├── package-lock.json
+├── netlify.toml
+├── .nvmrc
+├── index.html
+├── vite.config.ts
+├── tsconfig.json
+├── src/                       # Calculator, React entry and financial tests
+├── public/                    # Public login, styles and local fonts
+├── netlify/
+│   ├── functions/login.ts     # Server-side password verification
+│   └── edge-functions/access.ts # Catch-all route and asset access control
+├── server/                    # Password/session utilities and auth tests
+└── scripts/                   # Secure setup, bundle scan and HTTP smoke check
+```
+
+`ENOENT /opt/build/repo/package.json` occurs before the build script runs: the deployed checkout/directory does not contain the application manifest. The initial repository commit `6e05407` contained only `.gitattributes`. The app commit `28216bb` added the root manifest, lockfile, configuration and application, and was verified on GitHub `main` during this fix. These files are tracked and are not ignored. The supplied error alone does not identify which deploy commit or connected repository Netlify used.
+
+In Netlify, verify the connected repository and production branch above, clear any incorrect base/package-directory override, and deploy the latest `main` commit rather than retrying the initial empty commit. Compare the deploy log's checkout SHA with GitHub. If an old checkout/cache is still used, choose **Clear cache and deploy site** for the latest branch. The existing password hash and session secret must remain set with Functions scope. No calculator or authentication code needs to be removed to fix a missing manifest.
+
+Deployment repair verification passed under Node 22.24.0: `npm ci`, `npm run build`, lint, type checking, all 37 unit tests, `netlify build --offline` (including login Function and access Edge Function bundling), and the Netlify Dev HTTP authentication smoke test. The generated frontend JavaScript filename was unchanged, confirming that this configuration repair did not change the calculator bundle. No production redeploy was performed.
+
+Reproduce the build from the repository root with `npm ci && npm run build`. Vite generates `dist`; Netlify separately bundles `netlify/functions/login.ts` and the catch-all Edge Function, so upload/deploy this repository through Netlify rather than publishing `dist` alone. `npm run preview` previews only the static Vite output on loopback; use `npm run dev` for full authentication through Netlify Dev. Never use the static preview as a production/authentication server.
 
 ## Security architecture
 

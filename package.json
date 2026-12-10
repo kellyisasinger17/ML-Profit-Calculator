@@ -11,7 +11,8 @@
     "test": "vitest run",
     "auth:setup": "node --experimental-strip-types scripts/setup-auth.ts",
     "dev:ui": "vite --host 127.0.0.1",
-    "test:platform": "node --experimental-strip-types scripts/smoke-auth.ts"
+    "test:platform": "node --experimental-strip-types scripts/smoke-auth.ts",
+    "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^5.3.1",
@@ -37,5 +38,8 @@
   },
   "overrides": {
     "tar": "^8.1.7"
+  },
+  "engines": {
+    "node": ">=22.12.0 <23"
   }
 }
