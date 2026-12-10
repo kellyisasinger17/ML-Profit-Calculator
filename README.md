@@ -100,9 +100,34 @@ For secret-only emergency rotation, generate a new 32-byte random hex value loca
 
 ## Calculator and exports
 
-Calculator formulas and exports remain unchanged. Monetary inputs become integer cents; BigInt rational rounding rounds pre-tax price and tax separately, half-up. Production cost = materials + manufacturing + direct costs. Total job cost includes fixed Brody compensation. Price = total job cost / (1 − margin). Tax = rounded price × tax rate; total = rounded price + rounded tax. Retained profit excludes tax and is before general overhead and income taxes. Actual margin uses rounded revenue; zero revenue shows a dash.
+The calculator defaults to a **55% Maison Lançon / 45% Brody gross profit distribution**, independently of the **45% low-end / 55% high-end target gross margins**. Changing Maison Lançon’s share automatically updates Brody’s complementary read-only share; the two always total 100%. Profit shares apply to gross profit, not revenue.
 
-Client quotes include no internal costs, compensation, profit, margin or tier name. CSV has one commission row and separate low/high tax columns, with spreadsheet formula injection neutralized. Everything is generated locally and kept in temporary application state.
+Production cost = materials + manufacturing + other direct costs. Brody’s desired earnings are a minimum income target, never a production expense. For each tier:
+
+1. Standard pre-tax price = production cost / (1 − target gross margin), rounded half-up to cents.
+2. When **Enforce Brody’s Minimum Desired Earnings** is enabled (the default), the minimum price = production cost + ceil-to-cents(desired earnings / Brody’s profit share). Final pre-tax price is the greater of this floor and the standard price. When disabled, only the standard margin-based price applies.
+3. Gross profit = final pre-tax price − production cost.
+4. Brody’s compensation = gross profit × Brody’s profit share, rounded half-up to cents.
+5. Maison Lançon retained profit = gross profit − rounded Brody compensation. This remaining amount reconciles exactly to revenue with production costs and Brody compensation; it is before general overhead and income taxes.
+6. Actual gross margin = gross profit / final pre-tax price. Maison Lançon retained margin = retained profit / final pre-tax price. Both show a dash when revenue is zero.
+7. Sales tax = rounded pre-tax price × tax rate, rounded half-up to cents. Client total = rounded pre-tax price + rounded tax. Tax is excluded from both profit calculations and visualizations.
+
+Monetary values use integer cents, percentage inputs use hundredths of a percentage point, and BigInt rational arithmetic handles rounding and price floors. The conservative upward price rounding ensures Brody receives at least the target after rounding. Brody’s share must exceed zero when enforcing positive desired earnings. A zero share is permitted when enforcement is off or desired earnings are zero. Negative monetary values, invalid shares/margins and oversized prices are rejected.
+
+Cards identify earnings shortfalls when enforcement is off and explain any price-floor adjustment. When the floor makes both tier prices equal, the UI explains the equality rather than inventing a price difference. Revenue bars show production costs and both profit distributions; separate gross-profit bars show only the two profit distributions. Tiny commissions can show a cent-rounding difference from the nominal share percentages.
+
+For the sample with $3,650 production costs, $1,706.38 desired earnings, 55/45 profit shares, 45%/55% target margins and 8.8% tax:
+
+| Enforcement | Tier | Pre-tax price | Gross profit | Maison Lançon retained profit | Brody compensation | Sales tax | Client total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Disabled | Low | $6,636.36 | $2,986.36 | $1,642.50 | $1,343.86 | $584.00 | $7,220.36 |
+| Disabled | High | $8,111.11 | $4,461.11 | $2,453.61 | $2,007.50 | $713.78 | $8,824.89 |
+| Enabled | Low | $7,441.96 | $3,791.96 | $2,085.58 | $1,706.38 | $654.89 | $8,096.85 |
+| Enabled | High | $8,111.11 | $4,461.11 | $2,453.61 | $2,007.50 | $713.78 | $8,824.89 |
+
+Internal CSV exports have one commission row with separate columns for both tiers’ target/actual gross margins, gross profits, retained profits/margins, compensation, differences from desired earnings, pre-tax prices, tax and totals. The shared fields include production costs, desired earnings, enforcement status and both profit shares. Copied internal summaries contain the same financial comparison and enforcement status. User-entered CSV text is quoted and formula prefixes neutralized; computed negative target differences remain numeric.
+
+Client-facing quotes include only the commission description, pre-tax price, sales tax and final total, plus Maison Lançon branding/tagline. They omit client names, costs, profit splits, margins, compensation, desired earnings, enforcement status and internal tier names. All calculator data, exports and quotes are generated locally in temporary application state.
 
 ## Verification
 
@@ -114,11 +139,11 @@ npm run build
 npm run test:platform
 ```
 
-Unit tests cover correct/incorrect passwords, cookies and flags, signature tampering, expiry, password/secret rotation, direct calculator and asset access, missing configuration, origin checks, logout, session refresh, declared platform rate-limit configuration, malformed requests, and the unchanged pricing/quote/CSV tests. The build scans `dist` for server variable names, hash formats and obsolete Supabase configuration; never publish server folders as static assets.
+Unit tests cover correct/incorrect passwords, cookies and flags, signature tampering, expiry, password/secret rotation, direct calculator and asset access, missing configuration, origin checks, logout, session refresh, declared platform rate-limit configuration, malformed requests, and the revised profit-distribution, minimum-earnings, rounding, reconciliation and confidential quote/CSV tests. The build scans `dist` for server variable names, hash formats and obsolete Supabase configuration; never publish server folders as static assets.
 
 `test:platform` starts Netlify Dev with temporary random test-only credentials, checks HTTP routing through its real local edge/function emulators, and stops it. It uses localhost:8888 and requires that port to be free. It creates and removes a temporary ignored `.env` using exclusive creation, and refuses to run if an owner `.env` already exists; temporarily move your owner `.env` to a secure location first. It does not change your configured shared password or Netlify project. Platform rate limiting must be tested after deployment.
 
-Local verification completed: lint, type checking, all 37 unit tests, production build, frontend secret scan and the Netlify Dev HTTP smoke test passed. Temporary smoke-test credentials were removed. No production deployment, live rate-limit test or desktop/mobile browser check was performed.
+Pricing revision verification completed under Node 22: lint, type checking, all 51 unit tests, production build and frontend secret scan passed. The Netlify Dev HTTP smoke test previously passed for the unchanged authentication implementation. Temporary smoke-test credentials were removed. No production deployment, live rate-limit test or desktop/mobile browser check was performed.
 
 ### Required deployed acceptance checks
 
