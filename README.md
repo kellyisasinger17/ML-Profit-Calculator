@@ -96,6 +96,10 @@ tests/
   actions.test.cjs            # DOM/event harness for local action checks
 ```
 
+## Responsive layout
+
+Wide screens show the cost sidebar and two price cards alongside one another. Below 1200px, inputs move above full-width results. At 760px and below, inputs, cards and actions form a single column; the comparison table presents each metric with labeled Low-End/High-End values. Narrow phones receive stacked card metrics, while touch controls are at least 44–48px and input text stays above the iOS zoom threshold. Large customer totals use smaller type to fit narrow cards. Print styles remain independent of screen breakpoints.
+
 ## Verification
 
 There is no build or npm command. Optional developer checks use only Node's built-in tools:

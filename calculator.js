@@ -119,7 +119,7 @@
     return `<article class="pricing-card ${label === 'High-End' ? 'high' : 'low'}">
       <h3>${label} Pricing</h3>
       <p class="card-subtitle">${label === 'Low-End' ? 45 : 55}% Target Gross Margin</p>
-      <span class="customer-label">CUSTOMER PAYS</span><strong class="customer-price" data-money>${money('total')}</strong>
+      <span class="customer-label">CUSTOMER PAYS</span><strong class="customer-price${o && usd(o.total).length > 14 ? ' long-price' : ''}" data-money>${money('total')}</strong>
       <div class="pre-tax-line"><span>Pre-Tax Price</span><strong data-money>${money('price')}</strong></div>
       <dl>${line('Sales Tax (8.8%)', money('tax'))}${line('Total Production Cost', usd(r ? r.production : null))}
       ${line('Total Gross Profit', money('grossProfit'), 'gross-profit')}${line('Designer Commission (40%)', money('designer'), 'designer-line')}
@@ -143,7 +143,7 @@
     const rows = r ? comparisonRows(r) : comparisonRows(calculate({})).map(([label]) => [label, '—', '—']);
     byId('comparison-body').innerHTML = rows.map(([label, low, high]) => {
       const cls = ['Total Production Cost', 'Pre-Tax Price', 'Customer Pays'].includes(label) ? 'emphasis' : label === 'Maison Lançon Profit (60%)' ? 'profit-row' : label === 'Designer Commission (40%)' ? 'designer-row' : '';
-      return `<tr class="${cls}"><th scope="row">${label}</th><td>${low}</td><td>${high}</td></tr>`;
+      return `<tr role="row" class="${cls}"><th scope="row" role="rowheader">${label}</th><td role="cell" data-tier="Low-End">${low}</td><td role="cell" data-tier="High-End">${high}</td></tr>`;
     }).join('');
     const differences = [['Additional customer cost', r ? r.high.total - r.low.total : null], ['Additional designer earnings', r ? r.high.designer - r.low.designer : null], ['Additional Maison Lançon profit', r ? r.high.retained - r.low.retained : null]];
     byId('price-differences').innerHTML = differences.map(([label, cents]) => `<div><span>${label}</span><strong>${usd(cents)}</strong></div>`).join('');

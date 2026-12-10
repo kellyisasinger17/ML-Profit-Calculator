@@ -36,8 +36,8 @@ test('static HTML loads all local script, stylesheet and font references', () =>
   for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) { if (match[1] !== './' && !match[1].startsWith('https://')) assert.ok(fs.existsSync(match[1]), match[1]); }
   const css = fs.readFileSync('styles.css', 'utf8');
   for (const match of css.matchAll(/url\('([^']+)'\)/g)) assert.ok(fs.existsSync(match[1]), match[1]);
-  assert.match(css, /@media\(max-width:760px\)/);
-  assert.match(css, /\.pricing-grid\{grid-template-columns:1fr\}/);
+  assert.match(css, /@media screen and \(max-width: 760px\)/);
+  assert.match(css, /\.pricing-grid\s*\{\s*grid-template-columns:\s*1fr/);
 });
 test('page initializes and recalculates both cards, comparison and allocations on input', () => {
   const app = studio();
@@ -47,10 +47,14 @@ test('page initializes and recalculates both cards, comparison and allocations o
   assert.match(app.get('pricing-cards').innerHTML, /\$7,220\.37/);
   assert.match(app.get('pricing-cards').innerHTML, /\$8,824\.90/);
   assert.match(app.get('comparison-body').innerHTML, /\$1,194\.55/);
+  assert.match(app.get('comparison-body').innerHTML, /data-tier="Low-End"/);
+  assert.match(app.get('comparison-body').innerHTML, /data-tier="High-End"/);
   assert.match(app.get('revenue-allocations').innerHTML, /40\.00%|18\.00%/);
   app.get('desired').value = '3000'; app.form.listeners.input();
   assert.equal(app.get('same-price-note').hidden, false);
   assert.match(app.get('pricing-cards').innerHTML, /Adjusted from/);
+  app.get('manufacturing').value = '1000000000'; app.form.listeners.input();
+  assert.match(app.get('pricing-cards').innerHTML, /customer-price long-price/);
 });
 test('invalid input clears financial outputs and disables all quote/export/print actions', () => {
   const app = studio(); app.sample();
