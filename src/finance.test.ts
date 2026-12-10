@@ -1,0 +1,12 @@
+import { describe,it,expect } from 'vitest';
+import { calculate, defaults, csv, quote, hundredths } from './finance';
+const sample={...defaults,materials:'3650.00',compensation:'1706.38'};
+describe('financial accuracy',()=>{
+ it('reconciles the acceptance commission to the cent',()=>{const r=calculate(sample);expect(r.cost).toBe(535638);expect(r.low).toMatchObject({price:973887,tax:85702,total:1059589,profit:438249});expect(r.high).toMatchObject({price:1190307,tax:104747,total:1295054,profit:654669});for(const o of [r.low,r.high]){expect(o.price+o.tax).toBe(o.total);expect(r.production+r.compensation+o.profit).toBe(o.price);}});
+ it('handles zero revenue without a misleading margin',()=>{const r=calculate(defaults);expect(r.low.actual).toBeNull();expect(r.high.total).toBe(0);});
+ it('parses decimal amounts exactly',()=>{expect(hundredths('0.29')).toBe(29);expect(hundredths('12.1')).toBe(1210);expect(hundredths('')).toBe(0);expect(calculate({...defaults,materials:'0.01',manufacturing:'0.02',low:'0',high:'0'}).cost).toBe(3);});
+ it.each([{low:'100'},{low:'-1'},{high:'44'},{tax:'-1'},{materials:'-1'},{compensation:'1.111'},{low:''},{tax:'NaN'}])('rejects invalid inputs %j',change=>{expect(()=>calculate({...sample,...change})).toThrow();});
+ it('includes fixed compensation before margin and isolates tax',()=>{const a=calculate(sample),b=calculate({...sample,compensation:'1800'}),c=calculate({...sample,tax:'0'});expect(b.low.price).toBeGreaterThan(a.low.price);expect(b.compensation).toBe(180000);expect(c.low.profit).toBe(a.low.profit);expect(c.low.tax).toBe(0);expect(c.low.actual).toBeCloseTo(a.low.profit/a.low.price*100);});
+ it('keeps quotes confidential',()=>{const text=quote({...sample,client:'Ada',commission:'Emerald ring'},calculate(sample).low);expect(text).toContain('Client: Ada');expect(text).toContain('$10,595.89');for(const forbidden of ['Low-End','High-End','Brody','margin','profit','Materials','Manufacturing','1,706.38','3,650.00'])expect(text).not.toContain(forbidden);});
+ it('exports one row with separate tax columns and safe quoted text',()=>{const text=csv({...sample,client:'=SUM(1,2)',commission:'Ring "A"'},calculate(sample));const lines=text.trim().split('\r\n');expect(lines).toHaveLength(2);expect(lines[0]).toContain('"Low-End Sales Tax"');expect(lines[0]).toContain('"High-End Sales Tax"');expect(lines[1]).toContain('"857.02"');expect(lines[1]).toContain('"1047.47"');expect(lines[1]).toContain('"\'=SUM(1,2)"');expect(lines[1]).toContain('"Ring ""A"""');});
+});

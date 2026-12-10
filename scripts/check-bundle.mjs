@@ -1,0 +1,4 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+async function check(directory){for(const item of await readdir(directory,{withFileTypes:true})){const path=join(directory,item.name);if(item.isDirectory()){await check(path);continue;}if(!/\.(js|html|css|json|map)$/.test(path))continue;const content=await readFile(path,'utf8');if(/STUDIO_PASSWORD_HASH|STUDIO_SESSION_SECRET|sb_publishable_|supabase\.co|scrypt\$32768\$/.test(content))throw new Error(`Authentication configuration leaked into ${path}`);for(const name of ['STUDIO_PASSWORD_HASH','STUDIO_SESSION_SECRET']){const secret=process.env[name];if(secret&&content.includes(secret))throw new Error(`Server secret leaked into ${path}`);}}}
+await check('dist');console.log('Frontend bundle contains no server authentication configuration.');
