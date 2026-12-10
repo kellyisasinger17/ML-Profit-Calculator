@@ -1,1 +1,88 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="robots" content="noindex, nofollow"/><meta name="theme-color" content="#FAF5EF"/><link rel="stylesheet" href="/style.css"/><title>Maison Lançon | Private Pricing Studio</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FAF5EF">
+  <title>Maison Lançon | Pricing Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="calculator.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="./" aria-label="Maison Lançon Pricing Studio">MAISON LANÇON<span>CUSTOM FINE JEWELRY</span></a>
+    <span class="header-label">THE PRICING STUDIO</span>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <div><p class="eyebrow">A CONSIDERED APPROACH TO EVERY COMMISSION</p><h1 id="page-title">Pricing Studio</h1><p class="tagline">Where artistry meets eternity.</p></div>
+      <div class="intro-note"><svg width="26" height="30" viewBox="0 0 26 30" fill="none" aria-hidden="true"><path d="M6 4h14l5 7-12 16L1 11l5-7ZM1 11h24M6 4l7 23L20 4M6 4l7 7 7-7" stroke="currentColor" stroke-width=".8"/></svg><span>Thoughtfully made.<br>Confidently priced.</span></div>
+    </section>
+    <div class="workspace">
+      <aside class="input-column">
+        <section class="panel" aria-labelledby="details-title">
+          <div class="section-title"><span class="section-number">01</span><h2 id="details-title">Commission Details</h2></div>
+          <form id="commission-form" novalidate autocomplete="off">
+            <label for="client">Client Name <span class="optional">Optional</span></label>
+            <input id="client" name="client" type="text" maxlength="200" placeholder="Client name" autocomplete="off">
+            <label for="description">Commission Description <span class="optional">Optional</span></label>
+            <textarea id="description" name="description" rows="2" maxlength="2000" placeholder="e.g. Bespoke emerald engagement ring"></textarea>
+            <div class="input-divider"></div>
+            <label for="manufacturing">Manufacturing Cost</label>
+            <div class="currency-input"><span aria-hidden="true">$</span><input id="manufacturing" name="manufacturing" type="text" inputmode="decimal" value="0.00" aria-describedby="manufacturing-error"><span>USD</span></div><p id="manufacturing-error" class="field-error" hidden></p>
+            <label for="materials">Materials Cost</label>
+            <div class="currency-input"><span aria-hidden="true">$</span><input id="materials" name="materials" type="text" inputmode="decimal" value="0.00" aria-describedby="materials-error"><span>USD</span></div><p id="materials-error" class="field-error" hidden></p>
+            <label for="other">Other Direct Costs</label>
+            <div class="currency-input"><span aria-hidden="true">$</span><input id="other" name="other" type="text" inputmode="decimal" value="0.00" aria-describedby="other-help other-error"><span>USD</span></div><p id="other-error" class="field-error" hidden></p>
+            <p class="help" id="other-help">Shipping, packaging, insurance, employer payroll taxes and other commission-specific expenses.</p>
+            <div class="production-total"><span>Total production cost</span><strong id="production-total">$0.00</strong></div>
+            <label for="desired" class="designer-label">Designer Commission — Desired Minimum</label>
+            <div class="currency-input"><span aria-hidden="true">$</span><input id="desired" name="desired" type="text" inputmode="decimal" value="0.00" aria-describedby="desired-help desired-error"><span>USD</span></div><p id="desired-error" class="field-error" hidden></p>
+            <p class="help" id="desired-help">Brody’s minimum desired earnings from his 40% share of gross profit. This is not a production expense.</p>
+          </form>
+        </section>
+        <section class="panel standards" aria-labelledby="standards-title">
+          <div class="section-title"><span class="section-number">02</span><h2 id="standards-title">Pricing Standards</h2></div>
+          <p class="help">Fixed rules for consistent, considered pricing.</p>
+          <dl><div><dt>Low-end target gross margin</dt><dd>45%</dd></div><div><dt>High-end target gross margin</dt><dd>55%</dd></div><div class="rule-divider"><dt>Maison Lançon share of gross profit</dt><dd class="green-text">60%</dd></div><div><dt>Designer share of gross profit</dt><dd class="gold-text">40%</dd></div><div class="rule-divider"><dt>Sales tax</dt><dd>8.8%</dd></div></dl>
+          <div class="fixed-split" role="img" aria-label="Gross profit distribution: Maison Lançon 60 percent, designer 40 percent"><span class="retained" style="width:60%"></span><span class="designer" style="width:40%"></span></div>
+          <div class="split-labels"><span><i class="retained"></i>Maison Lançon · 60%</span><span><i class="designer"></i>Designer · 40%</span></div>
+          <p class="help standards-note">Gross margin sets the price. Profit sharing divides the resulting gross profit.</p>
+        </section>
+      </aside>
+      <div class="output-column">
+        <section aria-labelledby="range-title">
+          <div class="section-heading"><h2 id="range-title">Your pricing range</h2><span>UPDATED AS YOU EDIT</span></div>
+          <p id="calculation-error" class="error-banner" role="alert" hidden></p>
+          <div id="pricing-cards" class="pricing-grid"></div>
+          <p id="same-price-note" class="adjustment-note" role="status" hidden>Both options share the same price because the designer’s minimum earnings set a price floor at or above both margin-based prices.</p>
+        </section>
+        <section class="panel breakdown" aria-labelledby="breakdown-title">
+          <div class="section-heading"><h2 id="breakdown-title">Detailed Financial Comparison</h2><span>INTERNAL BREAKDOWN</span></div>
+          <div class="table-scroll" role="region" aria-label="Pricing comparison table" tabindex="0"><table><thead><tr><th scope="col">Financial Breakdown</th><th scope="col">Low-End</th><th scope="col">High-End</th></tr></thead><tbody id="comparison-body"></tbody></table></div>
+          <div id="price-differences" class="differences"></div>
+          <p class="footnote">Maison Lançon retained profit is before general business overhead and income taxes. Sales tax is collected separately and excluded from revenue and profit.</p>
+        </section>
+        <section class="panel" aria-labelledby="allocation-title">
+          <div class="section-heading"><h2 id="allocation-title">Where the revenue goes</h2><span>PRE-TAX REVENUE</span></div>
+          <div id="revenue-allocations"></div>
+          <p class="footnote">Production costs + designer commission + Maison Lançon retained profit = pre-tax revenue. Percentages reflect cent rounding.</p>
+        </section>
+        <section class="panel actions" aria-labelledby="actions-title">
+          <div class="section-heading"><h2 id="actions-title">Quote &amp; export</h2><span>CREATED LOCALLY</span></div>
+          <p>Client quotes include only commission details, pricing and tax.</p>
+          <div class="quote-actions"><button type="button" id="copy-low" data-requires-valid>Copy Low-End Quote</button><button type="button" id="copy-high" data-requires-valid>Copy High-End Quote</button></div>
+          <div class="internal-actions"><button type="button" id="export-csv" data-requires-valid>Export Financial Breakdown (CSV)</button><button type="button" id="print" data-requires-valid>Print Financial Breakdown</button><button type="button" id="reset" class="reset-button">Reset Calculator</button></div>
+        </section>
+      </div>
+    </div>
+    <footer><span class="footer-wordmark">MAISON LANÇON</span><p>Financial details stay in this browser tab and clear when you refresh.<br>This version has no password protection.</p></footer>
+  </main>
+  <div id="feedback" class="toast" role="status" hidden><span id="feedback-text"></span><button type="button" id="dismiss-feedback" aria-label="Dismiss notification">×</button></div>
+  <noscript><p class="error-banner">Enable JavaScript to use the pricing calculator. No information is sent to a server.</p></noscript>
+</body>
+</html>
