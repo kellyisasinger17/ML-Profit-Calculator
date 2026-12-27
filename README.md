@@ -34,53 +34,60 @@ Security headers restrict framing, MIME sniffing, referrers, device permissions,
 
 ## Financial model
 
-Fixed, read-only standards:
+The calculator uses one business contribution margin per option, with no separate growth markup, reserve or automatic designer commission.
 
-- Sales tax: **8.8%**.
-- Target gross profit margins: **45% low-end**, **55% high-end**.
-- Gross profit distribution: **40% designer**, **60% Maison Lançon**.
+| Setting | Default | Allowed range |
+| --- | ---: | ---: |
+| Standard Business Margin | 35% | 25–75% |
+| Preferred Business Margin | 45% | 25–75%, at least Standard |
+| Sales Tax Rate | 8.875% | 0–100% |
+| Other Direct Costs | $0.00 | Nonnegative USD |
 
-Production cost = manufacturing + materials + other direct costs. The designer's desired minimum is **not** a production expense.
+Both margins are independently adjustable. Percentages accept up to three decimal places. Designer compensation is a manually entered fixed direct commission cost and stays identical across pricing options. Other direct costs cover commission-specific expenses such as shipping, appraisals, outsourced services and job-specific payroll costs.
 
 For each option:
 
-1. Standard pre-tax price = production cost / (1 − target gross margin), rounded **up** to the next cent to ensure the margin target is met.
-2. Minimum pre-tax price = production cost + desired designer earnings / 0.40, rounded up to the next cent.
-3. Final pre-tax price = the greater of the standard and minimum prices.
-4. Gross profit = final pre-tax price − production cost.
-5. Designer commission = gross profit × 0.40, rounded half-up to cents.
-6. Maison Lançon retained profit = gross profit − rounded designer commission. Costs and both distributions reconcile exactly to pre-tax revenue.
-7. Tax = final pre-tax price × 0.088, rounded half-up to cents. Customer total = rounded pre-tax price + rounded tax.
+1. Total production cost = materials + manufacturing + other direct costs.
+2. Total cost basis = total production cost + designer compensation.
+3. Pre-tax selling price = total cost basis / (1 − target business margin), rounded **up** to the next cent.
+4. Maison Lançon business contribution = rounded pre-tax selling price − production cost − designer compensation.
+5. Actual business contribution margin = business contribution / pre-tax selling price × 100.
+6. Margin before designer compensation = (pre-tax selling price − production cost) / pre-tax selling price × 100.
+7. Total markup on cost basis = business contribution / total cost basis × 100.
+8. Sales tax = rounded pre-tax selling price × tax rate, rounded separately half-up to cents.
+9. Customer pays = rounded pre-tax selling price + rounded sales tax.
 
-Actual gross margin is gross profit / pre-tax revenue. Maison Lançon retained margin is retained profit / pre-tax revenue. Zero-revenue margins display a dash. Sales tax is excluded from revenue, compensation, profit and allocation bars. Retained business profit is before general overhead and income taxes; it is not final net profit.
+Production cost recovery + designer compensation + Maison Lançon business contribution reconcile exactly to pre-tax revenue. Sales tax is excluded. Allocation percentages use the largest remainder method to total exactly 100.00% when displayed to two decimal places. Dollar allocations remain unchanged. Zero-denominator percentages display a dash.
 
-Inputs are parsed directly to integer cents and calculations use BigInt rational arithmetic. Blank monetary fields count as zero; negative, malformed and overprecise values are rejected. Grouped USD values and decimal input are supported. Each input and resulting customer total is capped at $10,000,000,000.00 to prevent impractical/unsafe output. No currency conversion is performed.
+Business contribution belongs to Maison Lançon and supports operating expenses, inventory acquisition, marketing, insurance, administrative responsibilities, warranty obligations and long-term growth. General operating expenses and applicable taxes have not been deducted; this is **not final net profit**. Margin uses selling price as its denominator; markup uses total cost basis.
 
-A subtle notice identifies prices raised by the designer earnings floor. If both options become equal because of that floor, the UI explains the equality without inventing a higher price.
+Money is parsed directly to integer cents. BigInt rational arithmetic calculates selling prices and tax; percentages are parsed to integer thousandths of a percent. Blank monetary inputs count as zero. Blank or malformed percentages show validation feedback without producing invalid results. Negative, malformed and overprecise inputs are rejected. Each monetary input and resulting customer total is capped at $10,000,000,000.00. No currency conversion is performed.
+
+All outputs recalculate on input. Invalid entries clear outputs and disable quotes, exports and printing. Reset and page entry restore zero monetary inputs, 35% Standard margin, 45% Preferred margin and 8.875% tax.
 
 ## Acceptance figures
 
-For $1,000 manufacturing, $2,650 materials, no other costs and a $1,000 designer minimum:
+For $545 materials, $1,220 manufacturing, $0 other direct costs and $1,500 fixed designer compensation, total production cost is **$1,765.00** and total cost basis is **$3,265.00**.
 
-| Metric | Low-End | High-End |
+| Metric | Standard · 35% | Preferred · 45% |
 | --- | ---: | ---: |
-| Production cost | $3,650.00 | $3,650.00 |
-| Pre-tax price | $6,636.37 | $8,111.12 |
-| Gross profit | $2,986.37 | $4,461.12 |
-| Designer commission | $1,194.55 | $1,784.45 |
-| Maison Lançon profit | $1,791.82 | $2,676.67 |
-| Sales tax | $584.00 | $713.78 |
-| Customer pays | $7,220.37 | $8,824.90 |
+| Pre-tax selling price | $5,023.08 | $5,936.37 |
+| Production cost recovery | $1,765.00 | $1,765.00 |
+| Designer compensation | $1,500.00 | $1,500.00 |
+| Maison Lançon business contribution | $1,758.08 | $2,671.37 |
+| Actual contribution margin | 35.00% | 45.00% |
+| Sales tax · 8.875% | $445.80 | $526.85 |
+| Customer pays | $5,468.88 | $6,463.22 |
 
-At a $1,500 designer minimum, the low-end price becomes $7,400.00; gross profit $3,750.00; designer $1,500.00; Maison Lançon $2,250.00; tax $651.20; customer total $8,051.20. The high-end price remains $8,111.12.
+Preferred pricing adds **$913.29** in business contribution and **$0.00** in designer compensation.
 
 ## Quotes, exports and privacy
 
-Copy buttons generate the exact client-facing format: branding, client, commission description, pre-tax price, tax, customer total and tagline. They exclude costs, profit shares, margins, designer compensation and internal tier names. Successful actions display confirmation; clipboard failures are explained.
+Client quote copy buttons preserve Maison Lançon branding and include only client name, commission description, pre-tax price, sales tax and Total Amount Due. They exclude internal costs, compensation, allocations, contribution, margins, markups and option names. Successful actions display confirmation; clipboard failures are explained.
 
-The one-row internal CSV contains all input costs, the designer minimum, fixed shares, both tiers' standard/final prices, target/actual margins, gross profits, commissions, retained profits/margins, tax and totals, adjustments and tier differences. Tax occupies separate columns. User-supplied text is quoted and spreadsheet formula prefixes are neutralized. Print includes the current commission details, both price options, comparison and allocations, and excludes entry controls and action buttons. Review the browser's print preview before sharing; printed breakdowns are internal.
+The internal CSV includes all direct costs, fixed designer compensation, total cost basis, tax rate and both options’ target margins, pre-tax selling prices, business contribution, actual contribution margin, margin before designer compensation, markup, sales tax and customer totals. It also includes customer, designer and business contribution differences. User-supplied text is quoted and spreadsheet formula prefixes are neutralized. Print includes current commission details, both options, comparison and three-part revenue allocations. Printed breakdowns are internal; review print preview before sharing.
 
-No client or financial input is stored in local/session storage, a database, URLs or a remote service. Form state is reset on page entry, including refresh/history restoration. Copying, downloading and printing are explicit local actions; resulting clipboard content, files and printouts remain outside the app until you remove them. No information is sent by calculator scripts.
+No client or financial input is stored in local/session storage, a database, URLs or a remote service. Form state resets on page entry, including refresh/history restoration. Copying, downloading and printing are explicit local actions; resulting clipboard content, files and printouts remain outside the app until you remove them. No information is sent by calculator scripts.
 
 ## Files
 
@@ -98,7 +105,7 @@ tests/
 
 ## Responsive layout
 
-Wide screens show the cost sidebar and two price cards alongside one another. Below 1200px, inputs move above full-width results. At 760px and below, inputs, cards and actions form a single column; the comparison table presents each metric with labeled Low-End/High-End values. Narrow phones receive stacked card metrics, while touch controls are at least 44–48px and input text stays above the iOS zoom threshold. Large customer totals use smaller type to fit narrow cards. Print styles remain independent of screen breakpoints.
+Wide screens show the cost sidebar and two price cards alongside one another. Below 1200px, inputs move above full-width results. At 760px and below, inputs, cards and actions form a single column; the comparison table presents each metric with labeled Minimum/Preferred values. Narrow phones receive stacked card metrics, while touch controls are at least 44–48px and input text stays above the iOS zoom threshold. Large customer totals use smaller type to fit narrow cards. Print styles remain independent of screen breakpoints.
 
 ## Verification
 
@@ -109,6 +116,6 @@ node --check calculator.js
 node --test tests/*.test.cjs
 ```
 
-All 19 automated tests passed. Tests verify both supplied commissions, upward price rounding, compensation and revenue reconciliation, zero and decimal inputs, high minimum earnings, input validation, quote confidentiality, CSV accuracy and safe quoting. A dependency-free DOM/event harness checks initialization, real event bindings, recalculation, invalid states, both quote buttons, CSV creation, print invocation, reset confirmation/cancellation, refresh reset and local asset references.
+All 16 automated tests pass. Financial tests cover the supplied commission, 480 combinations of monetary inputs, margins and tax rates (960 pricing options), exact revenue reconciliation, fixed compensation, upward price rounding, separately rounded tax, zero inputs, percentage bounds and ordering, invalid inputs, client quote confidentiality, CSV figures/escaping and displayed allocation percentage totals. The dependency-free DOM/event harness checks initialization, recalculation, invalid states, quote buttons, CSV creation, print invocation, reset confirmation/cancellation, restored defaults, page-entry clearing and local asset references.
 
-Browser-control access timed out during implementation, so real desktop/mobile visual rendering, browser clipboard permissions and the native print dialog remain unverified. Before deployment, open `index.html`, try the two sample commissions, resize to a mobile width (cards stack vertically), copy both quotes, open the CSV, inspect print preview, cancel/confirm a reset, and refresh to verify clearing. This is distinct from the automated calculation and event-handler checks. No production deployment has been performed.
+Headless Chrome checks passed at 1440, 1024, 760, 390 and 320 CSS pixels: no page or pricing-card content overflow, cards side by side above 760px and stacked at or below 760px. Desktop and mobile screenshots were visually reviewed with the acceptance commission. Native clipboard permissions and the native print dialog were not exercised; local action handlers are covered by the event harness. Netlify configuration and authentication remain unchanged; no production deployment has been performed.

@@ -1,115 +1,92 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { STANDARDS, parseCents, calculate, comparisonRows, clientQuote, financialCSV } = require('../calculator.js');
-const sample = { manufacturing: '1000', materials: '2650', other: '0', desired: '1000' };
-function csvRecord(text) {
-  const parse = line => Array.from(line.matchAll(/"((?:[^"]|"")*)"(?:,|$)/g), match => match[1].replaceAll('""', '"'));
-  const [head, row] = text.trim().split('\r\n');
-  const headers = parse(head), values = parse(row);
-  assert.equal(headers.length, values.length);
-  return Object.fromEntries(headers.map((header, i) => [header, values[i]]));
-}
-test('fixed standards are immutable and distinct', () => {
-  assert.deepEqual(STANDARDS, { lowMargin: 45, highMargin: 55, designerShare: 40, maisonShare: 60, taxBasisPoints: 880 });
+const { STANDARDS, parseCents, calculate, allocationPercentages, comparisonRows, clientQuote, financialCSV } = require('../calculator.js');
+const sample = { manufacturing: '1220', materials: '545', other: '0', designer: '1500' };
+test('revised standards are immutable', () => {
+  assert.deepEqual(STANDARDS, { standardMargin: 35, preferredMargin: 45, taxRate: 8.875 });
   assert.ok(Object.isFrozen(STANDARDS));
 });
-test('matches every supplied standard acceptance figure', () => {
+test('matches all real commission acceptance calculations', () => {
   const r = calculate(sample);
-  assert.equal(r.production, 365000);
+  assert.equal(r.production, 176500); assert.equal(r.designer, 150000); assert.equal(r.basis, 326500);
   for (const [tier, expected] of [
-    ['low', { price: 663637, grossProfit: 298637, designer: 119455, retained: 179182, tax: 58400, total: 722037 }],
-    ['high', { price: 811112, grossProfit: 446112, designer: 178445, retained: 267667, tax: 71378, total: 882490 }],
+    ['standard', { price: 502308, designer: 150000, contribution: 175808, tax: 44580, total: 546888 }],
+    ['preferred', { price: 593637, designer: 150000, contribution: 267137, tax: 52685, total: 646322 }],
   ]) for (const [key, value] of Object.entries(expected)) assert.equal(r[tier][key], value, tier + ' ' + key);
-  assert.ok(r.low.actualMargin >= 45);
-  assert.ok(r.high.actualMargin >= 55);
+  assert.equal(r.preferred.contribution - r.standard.contribution, 91329);
+  assert.equal(r.preferred.designer - r.standard.designer, 0);
+  assert.equal(r.standard.contributionMargin.toFixed(2), '35.00');
+  assert.equal(r.preferred.contributionMargin.toFixed(2), '45.00');
 });
-test('minimum designer compensation raises only the low-end price as specified', () => {
-  const r = calculate({ ...sample, desired: '1500' });
-  assert.equal(r.minimumPrice, 740000);
-  for (const [key, expected] of Object.entries({ price: 740000, grossProfit: 375000, designer: 150000, retained: 225000, tax: 65120, total: 805120, adjusted: true })) assert.equal(r.low[key], expected);
-  assert.equal(r.high.price, 811112);
-  assert.equal(r.high.adjusted, false);
-  assert.equal(r.samePriceFromMinimum, false);
+test('costs reconcile exactly, prices round up and compensation stays fixed across margin and tax adjustments', () => {
+  for (const materials of ['0', '0.01', '0.02', '3650.29', '999999.99'])
+    for (const designer of ['0', '0.01', '1500'])
+      for (const standardMargin of ['25', '35', '45.125', '75'])
+        for (const preferredMargin of [standardMargin, '75'])
+          for (const taxRate of ['0', '8.875', '10.125', '100']) {
+            const r = calculate({ materials, designer, standardMargin, preferredMargin, taxRate });
+            assert.equal(r.basis, r.production + r.designer);
+            for (const o of [r.standard, r.preferred]) {
+              assert.equal(r.production + o.designer + o.contribution, o.price);
+              assert.equal(o.designer, parseCents(designer));
+              assert.equal(o.price + o.tax, o.total);
+              const denominator = BigInt(100000 - Math.round(o.targetMargin * 1000));
+              assert.ok(BigInt(o.price) * denominator >= BigInt(r.basis) * 100000n);
+              if (o.price) assert.ok(BigInt(o.price - 1) * denominator < BigInt(r.basis) * 100000n);
+              assert.equal(o.contributionMargin, o.price ? o.contribution / o.price * 100 : null);
+              assert.equal(o.beforeDesignerMargin, o.price ? (o.price - r.production) / o.price * 100 : null);
+              assert.equal(o.markup, r.basis ? o.contribution / r.basis * 100 : null);
+              const units = BigInt(Math.round(Number(taxRate) * 1000));
+              assert.equal(o.tax, Number((BigInt(o.price) * units * 2n + 100000n) / 200000n));
+            }
+          }
 });
-test('a high desired minimum can legitimately equalize both pricing options', () => {
-  const r = calculate({ ...sample, desired: '3000' });
-  assert.equal(r.low.price, 1115000);
-  assert.equal(r.high.price, r.low.price);
-  assert.equal(r.low.designer, 300000);
-  assert.equal(r.samePriceFromMinimum, true);
+test('zero values, empty monetary fields, equal margins and separately rounded tax are valid', () => {
+  const r = calculate({ materials: '', designer: '' });
+  for (const o of [r.standard, r.preferred]) {
+    assert.equal(o.price, 0); assert.equal(o.contributionMargin, null); assert.equal(o.markup, null); assert.equal(o.beforeDesignerMargin, null);
+  }
+  assert.ok(comparisonRows(r).some(row => row[0] === 'Actual Business Contribution Margin' && row[1] === '—'));
+  const equal = calculate({ ...sample, preferredMargin: '35' }); assert.deepEqual(equal.standard, equal.preferred);
+  const halfCent = calculate({ materials: '0.01', standardMargin: '50', preferredMargin: '50', taxRate: '25' });
+  assert.equal(halfCent.standard.price, 2); assert.equal(halfCent.standard.tax, 1); assert.equal(halfCent.standard.total, 3);
 });
-test('zero revenue never produces NaN, Infinity or a misleading margin', () => {
-  const r = calculate({});
-  assert.equal(r.production, 0);
-  assert.equal(r.low.total, 0);
-  assert.equal(r.low.actualMargin, null);
-  assert.equal(r.low.retainedMargin, null);
-  assert.equal(r.samePriceFromMinimum, false);
-  assert.ok(comparisonRows(r).some(row => row[0] === 'Actual Gross Margin' && row[1] === '—'));
-  const paid = calculate({ desired: '0.01' });
-  assert.equal(paid.low.price, 3);
-  assert.equal(paid.low.designer, 1);
-  assert.equal(paid.samePriceFromMinimum, true);
-});
-test('decimal USD inputs parse exactly, including grouped values and blanks', () => {
-  for (const [input, cents] of [['0.29', 29], ['12.1', 1210], ['.50', 50], ['$1,234.56', 123456], ['', 0], ['  ', 0], ['1.', 100]]) assert.equal(parseCents(input), cents);
-  assert.equal(calculate({ materials: '0.01', manufacturing: '0.02', other: '0.03' }).production, 6);
-});
-test('invalid, negative, overprecise and oversized amounts are rejected', () => {
+test('decimal USD input is exact and invalid amounts are rejected', () => {
+  for (const [value, cents] of [['0.29', 29], ['.50', 50], ['$1,234.56', 123456], ['', 0], ['1.', 100]]) assert.equal(parseCents(value), cents);
   for (const value of ['-1', '1.001', 'NaN', 'Infinity', '1e3', '1,23', '12abc', '10000000001', '.']) {
-    assert.throws(() => parseCents(value));
-    assert.throws(() => calculate({ materials: value }));
+    assert.throws(() => parseCents(value)); assert.throws(() => calculate({ designer: value }));
   }
-  assert.throws(() => calculate({ desired: '10000000000' }), /too large/);
+  assert.throws(() => calculate({ designer: '10000000000' }), /too large/);
 });
-test('all costs and distributions reconcile, targets are met and minimum earnings are respected', () => {
-  for (const manufacturing of ['0', '0.01', '1000.29', '999999.99']) for (const desired of ['0', '0.01', '1000.01', '1500', '1000000']) {
-    const r = calculate({ manufacturing, materials: '0.03', other: '0.17', desired });
-    for (const o of [r.low, r.high]) {
-      assert.equal(r.production + o.designer + o.retained, o.price);
-      assert.equal(o.grossProfit, o.designer + o.retained);
-      assert.equal(o.price + o.tax, o.total);
-      assert.ok(o.designer >= parseCents(desired));
-      assert.ok(BigInt(o.grossProfit) * 100n >= BigInt(o.price) * BigInt(o.targetMargin));
-      assert.equal(o.actualMargin, o.grossProfit / o.price * 100);
-      assert.equal(o.retainedMargin, o.retained / o.price * 100);
-      assert.ok(Math.abs(o.designer - o.grossProfit * 0.4) <= 0.5000001);
-    }
-  }
+test('percentage limits reject malformed values and preferred below standard', () => {
+  for (const key of ['standardMargin', 'preferredMargin'])
+    for (const value of ['24.999', '75.001', '100', '-1', '', 'NaN', '35.0001', '1e2']) assert.throws(() => calculate({ [key]: value }));
+  for (const taxRate of ['-0.001', '100.001', '', 'Infinity', '8.8751']) assert.throws(() => calculate({ taxRate }));
+  assert.throws(() => calculate({ standardMargin: '46', preferredMargin: '45' }), /at least/);
+  assert.equal(calculate({ standardMargin: '75', preferredMargin: '75' }).preferred.targetMargin, 75);
 });
-test('designer minimum is not added to production or deducted from gross profit twice', () => {
-  const a = calculate(sample), b = calculate({ ...sample, desired: '1500' });
-  assert.equal(a.production, b.production);
-  assert.equal(b.low.grossProfit, b.low.price - b.production);
-  assert.equal(b.high.grossProfit, a.high.grossProfit);
-});
-test('client quotes contain only approved external fields', () => {
+test('client quotes contain only approved external details', () => {
   const r = calculate(sample);
-  const quote = clientQuote({ client: 'Ada', description: 'Emerald ring' }, r.low);
-  assert.equal(quote, 'Maison Lançon\nCustom Jewelry Commission\n\nClient: Ada\nCommission: Emerald ring\n\nPre-Tax Price: $6,636.37\nSales Tax (8.8%): $584.00\nCustomer Total: $7,220.37\n\nWhere artistry meets eternity.');
-  for (const forbidden of ['Low-End', 'High-End', 'Manufacturing', 'Materials', 'profit', 'margin', 'Designer', '60%', '40%', '1,194.55', '1,791.82']) assert.ok(!quote.includes(forbidden));
+  for (const o of [r.standard, r.preferred]) {
+    const quote = clientQuote({ client: 'Ada', description: 'Emerald ring' }, o);
+    assert.match(quote, /Client: Ada\nCommission: Emerald ring/);
+    assert.ok(quote.includes('Total Amount Due: '));
+    assert.ok(!/Standard|Preferred|Manufacturing|Materials|profit|margin|Designer|Growth|Basis/.test(quote));
+  }
+  assert.match(clientQuote({}, r.standard), /Total Amount Due: \$5,468\.88/);
 });
-test('CSV has complete internal figures and separate tax columns', () => {
-  const r = calculate(sample), data = csvRecord(financialCSV({ client: 'Ada', description: 'Ring' }, r));
-  assert.equal(data['Total Production Cost'], '3650.00');
-  assert.equal(data['Designer Desired Minimum'], '1000.00');
-  assert.equal(data['Low-End Pre-Tax Price'], '6636.37');
-  assert.equal(data['High-End Pre-Tax Price'], '8111.12');
-  assert.equal(data['Low-End Sales Tax'], '584.00');
-  assert.equal(data['High-End Sales Tax'], '713.78');
-  assert.equal(data['Low-End Designer Commission'], '1194.55');
-  assert.equal(data['High-End Maison Lançon Profit'], '2676.67');
-  assert.equal(data['Additional Customer Cost'], '1604.53');
-  assert.equal(data['Additional Designer Earnings'], '589.90');
-  assert.equal(data['Additional Maison Lançon Profit'], '884.85');
-  assert.equal(comparisonRows(r).length, 13);
+test('CSV includes revised financial fields, accurate figures and safe text', () => {
+  const csv = financialCSV({ client: '=SUM(1,2)', description: 'Ring "A"' }, calculate(sample));
+  const parse = line => Array.from(line.matchAll(/"((?:[^"]|"")*)"(?:,|$)/g), m => m[1].replaceAll('""', '"'));
+  const [headers, values] = csv.trim().split('\r\n').map(parse);
+  assert.equal(headers.length, values.length);
+  const data = Object.fromEntries(headers.map((h, i) => [h, values[i]]));
+  for (const [key, value] of Object.entries({ 'Total Production Cost': '1765.00', 'Total Cost Basis': '3265.00', 'Standard Pre-Tax Selling Price': '5023.08', 'Preferred Pre-Tax Selling Price': '5936.37', 'Standard Sales Tax': '445.80', 'Preferred Sales Tax': '526.85', 'Standard Designer Compensation': '1500.00', 'Preferred Designer Compensation': '1500.00', 'Preferred Maison Lançon Business Contribution': '2671.37', 'Additional Maison Lançon Business Contribution': '913.29', 'Sales Tax Rate': '8.875%' })) assert.equal(data[key], value);
+  assert.equal(data.Client, "'=SUM(1,2)"); assert.equal(data.Commission, 'Ring "A"');
+  assert.ok(!/40%|60%|Growth|Adjusted Pricing|Retained Profit|Desired Minimum|Gross Margin/.test(csv));
 });
-test('CSV escapes quotes and blocks formulas in supplied text', () => {
-  const data = csvRecord(financialCSV({ client: '=SUM(1,2)', description: 'Ring "A"' }, calculate(sample)));
-  assert.equal(data.Client, "'=SUM(1,2)");
-  assert.equal(data.Commission, 'Ring "A"');
-});
+
 test('static application has no build, authentication, persistent storage or data-transmission APIs', () => {
   assert.ok(!fs.existsSync('package.json'));
   const js = fs.readFileSync('calculator.js', 'utf8');
@@ -119,4 +96,11 @@ test('static application has no build, authentication, persistent storage or dat
   assert.match(html, /https:\/\/fonts\.googleapis\.com\/css2\?family=Cormorant/);
   assert.ok(!fs.readFileSync('styles.css', 'utf8').includes('Inter'));
   assert.match(fs.readFileSync('netlify.toml', 'utf8'), /publish = "\."/);
+});
+
+test('displayed allocation percentages reconcile to 100 without changing dollar amounts', () => {
+  for (const amounts of [[1, 1, 1], [176500, 150000, 175808], [176500, 150000, 267137], [0, 1, 2], [1, 0, 0]]) {
+    assert.equal(allocationPercentages(amounts).reduce((sum, p) => sum + Math.round(p * 100), 0), 10000);
+  }
+  assert.deepEqual(allocationPercentages([0, 0, 0]), [null, null, null]);
 });

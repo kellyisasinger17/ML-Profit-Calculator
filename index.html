@@ -38,19 +38,26 @@
             <div class="currency-input"><span aria-hidden="true">$</span><input id="materials" name="materials" type="text" inputmode="decimal" value="0.00" aria-describedby="materials-error"><span>USD</span></div><p id="materials-error" class="field-error" hidden></p>
             <label for="other">Other Direct Costs</label>
             <div class="currency-input"><span aria-hidden="true">$</span><input id="other" name="other" type="text" inputmode="decimal" value="0.00" aria-describedby="other-help other-error"><span>USD</span></div><p id="other-error" class="field-error" hidden></p>
-            <p class="help" id="other-help">Shipping, packaging, insurance, employer payroll taxes and other commission-specific expenses.</p>
+            <p class="help" id="other-help">Shipping, appraisal fees, outsourced services, job-specific payroll costs and other commission-specific expenses.</p>
             <div class="production-total"><span>Total production cost</span><strong id="production-total">$0.00</strong></div>
-            <label for="desired" class="designer-label">Designer Commission — Desired Minimum</label>
-            <div class="currency-input"><span aria-hidden="true">$</span><input id="desired" name="desired" type="text" inputmode="decimal" value="0.00" aria-describedby="desired-help desired-error"><span>USD</span></div><p id="desired-error" class="field-error" hidden></p>
-            <p class="help" id="desired-help">Not a production expense.</p>
+            <label for="designer" class="designer-label">Designer Compensation — Fixed Amount</label>
+            <div class="currency-input"><span aria-hidden="true">$</span><input id="designer" name="designer" type="text" inputmode="decimal" value="0.00" aria-describedby="designer-help designer-error"><span>USD</span></div><p id="designer-error" class="field-error" hidden></p>
+            <p class="help" id="designer-help">Fixed direct commission cost: Brody receives this exact amount under both pricing options.</p>
+            <label for="standardMargin">Standard Business Margin (%)</label>
+            <input id="standardMargin" name="standardMargin" type="number" min="25" max="75" step="0.001" value="35" aria-describedby="standardMargin-error">
+            <p id="standardMargin-error" class="field-error" hidden></p>
+            <label for="preferredMargin">Preferred Business Margin (%)</label>
+            <input id="preferredMargin" name="preferredMargin" type="number" min="25" max="75" step="0.001" value="45" aria-describedby="preferredMargin-error">
+            <p id="preferredMargin-error" class="field-error" hidden></p>
+            <label for="taxRate">Sales Tax Rate (%)</label>
+            <input id="taxRate" name="taxRate" type="number" min="0" max="100" step="0.001" value="8.875" aria-describedby="taxRate-error">
+            <p id="taxRate-error" class="field-error" hidden></p>
           </form>
         </section>
         <section class="panel standards" aria-labelledby="standards-title">
           <div class="section-title"><span class="section-number">02</span><h2 id="standards-title">Pricing Standards</h2></div>
-          <p class="help">Fixed rules for consistent, considered pricing.</p>
-          <dl><div><dt>Low-end target gross margin</dt><dd>45%</dd></div><div><dt>High-end target gross margin</dt><dd>55%</dd></div><div class="rule-divider"><dt>Maison Lançon share of gross profit</dt><dd class="green-text">60%</dd></div><div><dt>Designer share of gross profit</dt><dd class="gold-text">40%</dd></div><div class="rule-divider"><dt>Sales tax</dt><dd>8.8%</dd></div></dl>
-          <div class="fixed-split" role="img" aria-label="Gross profit distribution: Maison Lançon 60 percent, designer 40 percent"><span class="retained" style="width:60%"></span><span class="designer" style="width:40%"></span></div>
-          <p class="help standards-note">Gross margin sets the price. Profit sharing divides the resulting gross profit.</p>
+          <dl><div><dt>Standard business margin · default</dt><dd>35%</dd></div><div><dt>Preferred business margin · default</dt><dd>45%</dd></div><div><dt>Business margin range</dt><dd>25–75%</dd></div><div><dt>Sales tax · default</dt><dd>8.875%</dd></div></dl>
+          <p class="help standards-note">Preferred margin must be at least Standard margin. Business margin is contribution divided by selling price; markup is contribution divided by total cost basis. Designer compensation is included once in the cost basis.</p>
         </section>
       </aside>
       <div class="output-column">
@@ -58,23 +65,23 @@
           <div class="section-heading"><h2 id="range-title">Your pricing range</h2><span>UPDATED AS YOU EDIT</span></div>
           <p id="calculation-error" class="error-banner" role="alert" hidden></p>
           <div id="pricing-cards" class="pricing-grid"></div>
-          <p id="same-price-note" class="adjustment-note" role="status" hidden>Both options share the same price because the designer’s minimum earnings set a price floor at or above both margin-based prices.</p>
+
         </section>
         <section class="panel breakdown" aria-labelledby="breakdown-title">
           <div class="section-heading"><h2 id="breakdown-title">Detailed Financial Comparison</h2><span>INTERNAL BREAKDOWN</span></div>
-          <div class="table-scroll" role="region" aria-label="Pricing comparison table" tabindex="0"><table role="table" aria-labelledby="breakdown-title"><thead role="rowgroup"><tr role="row"><th scope="col">Financial Breakdown</th><th scope="col">Low-End</th><th scope="col">High-End</th></tr></thead><tbody id="comparison-body" role="rowgroup"></tbody></table></div>
+          <div class="table-scroll" role="region" aria-label="Pricing comparison table" tabindex="0"><table role="table" aria-labelledby="breakdown-title"><thead role="rowgroup"><tr role="row"><th scope="col">Financial Breakdown</th><th scope="col">Standard</th><th scope="col">Preferred</th></tr></thead><tbody id="comparison-body" role="rowgroup"></tbody></table></div>
           <div id="price-differences" class="differences"></div>
-          <p class="footnote">Maison Lançon retained profit is before general business overhead and income taxes. Sales tax is collected separately and excluded from revenue and profit.</p>
+          <p class="footnote">Maison Lançon's business contribution represents the amount retained by the company after recovering direct production costs and compensating the designer. This contribution supports operating expenses, inventory acquisition, marketing, insurance, administrative responsibilities, warranty obligations and long-term business growth.</p><p class="footnote">Business contribution is before general operating expenses and applicable taxes; it is not final net profit. Sales tax is excluded from business revenue and contribution.</p>
         </section>
         <section class="panel" aria-labelledby="allocation-title">
           <div class="section-heading"><h2 id="allocation-title">Where the revenue goes</h2><span>PRE-TAX REVENUE</span></div>
           <div id="revenue-allocations"></div>
-          <p class="footnote">Production costs + designer commission + Maison Lançon retained profit = pre-tax revenue. Percentages reflect cent rounding.</p>
+          <p class="footnote">Production cost recovery + designer compensation + Maison Lançon business contribution = pre-tax revenue. Sales tax is excluded. Displayed allocation percentages are balanced to total 100%; zero revenue displays a dash.</p>
         </section>
         <section class="panel actions" aria-labelledby="actions-title">
           <div class="section-heading"><h2 id="actions-title">Quote &amp; export</h2><span>CREATED LOCALLY</span></div>
           <p>Client quotes include only commission details, pricing and tax.</p>
-          <div class="quote-actions"><button type="button" id="copy-low" data-requires-valid>Copy Low-End Quote</button><button type="button" id="copy-high" data-requires-valid>Copy High-End Quote</button></div>
+          <div class="quote-actions"><button type="button" id="copy-low" data-requires-valid>Copy Standard Quote</button><button type="button" id="copy-high" data-requires-valid>Copy Preferred Quote</button></div>
           <div class="internal-actions"><button type="button" id="export-csv" data-requires-valid>Export Financial Breakdown (CSV)</button><button type="button" id="print" data-requires-valid>Print Financial Breakdown</button><button type="button" id="reset" class="reset-button">Reset Calculator</button></div>
         </section>
       </div>
